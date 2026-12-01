@@ -68,6 +68,7 @@ if (!user) {
 | 环境判断   | `isIos()`                                            | 同步     | 是否是 iOS                                    |
 | 环境判断   | `inApp()`                                            | 同步     | 是否处于JAGAT APP内                           |
 | 环境判断   | `getEnv()`                                           | **异步** | 获取当前环境值                                |
+| 环境判断   | `getUUID()`                                          | **异步** |获取当前设备id                                |
 | 环境判断   | `isChinaApp()`                                       | **异步** | 是否处于国内JAGAT APP                         |
 | 用户与身份 | `getLocale()`                                        | **异步** | 获取JAGAT APP内的语言，如 `zh-CN`              |
 | 用户与身份 | `getUser()`                                          | **异步** | 获取JAGAT APP内的当前用户信息（昵称nickname、头像avatar、是否是会员vip）  |
@@ -157,6 +158,20 @@ async function checkEnv() {
   }
 }
 checkEnv();
+```
+
+### `getUUID(): Promise<string | null>`
+
+获取当前设备id，成功返回uuid枚举字符串，取不到返回 `null`。**异步。**。**app内可以直接调用生效**。
+
+```javascript
+async function getUUID() {
+  const env = await jagat.getUUID();
+  if (env === null) {
+    console.warn('未能获取当前设备id');
+    return;
+  }
+}
 ```
 
 ### `isChinaApp(): Promise<boolean>`
@@ -493,6 +508,8 @@ declare const jagat: {
   inApp: () => boolean;
   /** 获取当前环境值 */
   getEnv: () => Promise<string | null>;
+/** 获取当前设备id */
+  getUUID: () => Promise<string | null>;
   /** 是否处于国内JAGAT APP */
   isChinaApp: () => Promise<boolean>;
   /** 退出 */
@@ -544,8 +561,8 @@ interface Window {
 | 现象                              | 根因                                         | 修复方式                                                                                                                           |
 | :-------------------------------- | :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
 | `jagat is not defined`            | 脚本未加载，或在模块化环境中试图 `import` 它 | 确认 `<script src="https://www.jagat.io/registry/jagat_sdk.js"></script>` 已在业务代码前加载；该库是全局挂载，不要用 `import` 引入 |
-| 拿到的是 `Promise` 对象而不是数据 | 对异步方法漏了 `await`                       | 给 `getEnv`/`isChinaApp`/`getLocale`/`getUser`/`share` 补上 `await`                                                  |
-| `Cannot read properties of null`  | 未对 `null` 返回值判空                       | `getEnv`、`getUser` 返回值使用前先判断                                                                                             |
+| 拿到的是 `Promise` 对象而不是数据 | 对异步方法漏了 `await`                       | 给 `getEnv`/`getUUID`/`isChinaApp`/`getLocale`/`getUser`/`share` 补上 `await`                                                  |
+| `Cannot read properties of null`  | 未对 `null` 返回值判空                       | `getEnv`、`getUUID`、`getUser` 返回值使用前先判断                                                                                             |
 | 埋点数据在 App 端缺失             | `eventAttr` 传了嵌套对象                     | 拆平为一层基础类型键值对                                                                                                           |
 | 环境判断逻辑失效                  | 硬编码了小写或变体字符串                     | 只使用 `'TEST'` / `'BETA'` / `'PROD'` 三个大写枚举值                                                                               |
 
@@ -554,7 +571,7 @@ interface Window {
 
 ### 无参方法
 
-`isAndroid()`、`isIos()`、`inApp()`、`getEnv()`、`isChinaApp()`、`exit()`、`getLocale()`、`getUser()`、`openJagatApp()`、`openVipOrderPageInApp()`
+`isAndroid()`、`isIos()`、`inApp()`、`getEnv()`、`getUUID()`、`isChinaApp()`、`exit()`、`getLocale()`、`getUser()`、`openJagatApp()`、`openVipOrderPageInApp()`
 
 ### 返回值速查
 
@@ -564,6 +581,7 @@ interface Window {
 | `isIos`                                                                                                           | `boolean`                                       | 是否 iOS                  |
 | `inApp`                                                                                                           | `boolean`                                       | 是否在 App 内             |
 | `getEnv`                                                                                                          | `Promise<string \| null>`                       | 环境值，取不到为 `null`   |
+| `getUUID`                                                                                                          | `Promise<string \| null>`                      | uuid，取不到为 `null`     |
 | `isChinaApp`                                                                                                      | `Promise<boolean>`                              | 是否国内 App              |
 | `getLocale`                                                                                                       | `Promise<string>`                               | 语言标识，如 `zh-CN`      |
 | `getUser`                                                                                                         | `Promise<{ nickname, avatar, vip, countryCode, userId } \| null>` | 用户信息，取不到为 `null` |
