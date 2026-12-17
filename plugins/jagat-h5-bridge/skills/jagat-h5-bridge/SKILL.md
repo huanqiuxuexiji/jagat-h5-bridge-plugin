@@ -249,7 +249,7 @@ jagat.openMiniInApp({ appletId: 'fc2942257239592965', path: 'pages/index/index',
 
 ## 七、日历
 
-仅支持 Jagat iOS App，要求 `window.jagatCapabilities?.addCalendarEvent === true`，且需在 HTTPS 活动主页面、真实用户点击回调中调用，避免 iframe。新增和编辑可能等待系统授权/编辑完成，内部已放宽等待超时；更新和删除沿用 20 秒超时。
+要求 `window.jagatCapabilities?.addCalendarEvent === true`。新增和编辑可能等待系统授权/编辑完成，内部已放宽等待超时；更新和删除沿用 20 秒超时。
 
 ### `addCalendarEvent(params): Promise<CalendarEventResult>`
 
