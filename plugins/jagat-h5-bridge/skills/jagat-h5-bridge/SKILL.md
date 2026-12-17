@@ -62,9 +62,7 @@ if (!user) {
 
 ### 6. 日历接口专用约束
 
-- 仅支持 Jagat iOS App：要求 `window.jagatCapabilities?.addCalendarEvent === true` 且存在 `window.webkit.messageHandlers.callcmd`，否则 reject `'UNSUPPORTED'`（可引导用户升级）。
-- 必须在 HTTPS 活动主页面调用；处于 iframe 中会 reject `'FORBIDDEN'`。
-- 新增必须由真实用户点击直接发起；更新和删除是同步操作，返回后即可读结果。
+-要求 `window.jagatCapabilities?.addCalendarEvent === true` 且存在 `window.webkit.messageHandlers.callcmd`，否则 reject `'UNSUPPORTED'`（可引导用户升级）。
 - `showEditor` 仅新增有效，必须是 boolean（默认 `false` 静默保存），不能传字符串或数字。
 - 更新是改期：仅更新起止时间、时区和重复规则，改期需传完整 `recurrence`；省略 `recurrence` 会改成单次。
 - reject 是字符串错误码，不是对象；需按错误码做对应提示。
