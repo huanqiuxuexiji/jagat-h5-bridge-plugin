@@ -13,13 +13,7 @@ description: 在 H5 页面中编写、修改或排查 jagat 全局桥接库（wi
 
 ### 1. 先判断环境与能力
 
-`inApp()`、`isAndroid()`、`isIos()` 是同步方法，可用于最外层分支；多数方法已内置 App 外降级（如 `openJagatApp()`、`share()`、`track()`），但**日历仅支持 Jagat iOS App，没有降级**，必须先检查能力标记并处理 reject：
-
-```javascript
-if (!window.jagatCapabilities?.addCalendarEvent) {
-  // 旧版或不支持的 App，隐藏入口或引导升级
-}
-```
+`inApp()`、`isAndroid()`、`isIos()` 是同步方法，可用于最外层分支；多数方法已内置 App 外降级（如 `openJagatApp()`、`share()`、`track()`）
 
 ### 2. 严格区分同步方法与异步方法
 
