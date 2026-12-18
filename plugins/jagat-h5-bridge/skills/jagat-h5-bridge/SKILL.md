@@ -1,6 +1,6 @@
 ---
 name: jagat-h5-bridge
-description: 在 H5 页面中编写、修改或排查 jagat 全局桥接库（window.jagat / @utown/js-plugin）调用代码时使用，覆盖环境判断、用户与登录态、分享、埋点、页面跳转与唤醒 App、日历事件添加/更新/删除、腾讯插屏与 Banner 广告。出现 jagat.xxx() 调用、判断是否运行在 Jagat App 内、获取昵称头像、从外部浏览器唤醒 App、接入日历或广告、处理 UNSUPPORTED / not_preloaded / creation_failed 等问题时触发。不适用于普通 H5 开发、其他 App 的 JS Bridge 封装、纯 CSS 样式或 UI 还原任务。
+description: 在 H5 页面中编写、修改或排查 jagat 全局桥接库（window.jagat / @utown/js-plugin）调用代码时使用，覆盖环境判断、用户与登录态、分享、埋点、页面跳转与唤醒 App、日历事件添加/更新/删除、腾讯插屏与 Banner 广告。出现 jagat.xxx() 调用、判断是否运行在 Jagat App 内、获取昵称头像、从外部浏览器唤醒 App、接入日历或广告、处理 CALENDAR_PERMISSION_DENIED / not_preloaded / creation_failed 等问题时触发。不适用于普通 H5 开发、其他 App 的 JS Bridge 封装、纯 CSS 样式或 UI 还原任务。
 ---
 
 # jagat H5 桥接库
@@ -11,9 +11,9 @@ description: 在 H5 页面中编写、修改或排查 jagat 全局桥接库（wi
 
 ## 一、生成代码前的硬性约束
 
-### 1. 先判断环境与能力
+### 1. 先判断环境
 
-`inApp()`、`isAndroid()`、`isIos()` 是同步方法，可用于最外层分支；多数方法已内置 App 外降级（如 `openJagatApp()`、`share()`、`track()`）
+`inApp()`、`isAndroid()`、`isIos()` 是同步方法，可用于最外层分支；多数方法已内置 App 外降级（如 `openJagatApp()`、`share()`、`track()`）。日历调用失败时按字符串错误码 reject。
 
 ### 2. 严格区分同步方法与异步方法
 
@@ -33,13 +33,9 @@ try {
 }
 ```
 
-> 注意 reject 的值不一定是 `Error`：日历接口 reject 字符串错误码（如 `'UNSUPPORTED'`），广告接口 reject `{ reason, message }` 对象。
+> 注意 reject 的值不一定是 `Error`：日历接口 reject 字符串错误码（如 `'CALENDAR_PERMISSION_DENIED'`），广告接口 reject `{ reason, message }` 对象。
 
-### 3. 唤醒类操作与日历新增必须由用户手势触发
-
-`openJagatApp()`、`openWebPageInApp()`、`openWebPageInBrowser()`、`openVipOrderPageInApp()`、`openMiniInApp()`、`share()` 以及 `addCalendarEvent()` **只能**放在用户点击回调中执行。不要在页面加载、定时器、请求回调里自动调用，否则会被浏览器或系统安全策略拦截，表现为"点了没反应"；`addCalendarEvent()` 还会直接以 `'USER_ACTION_REQUIRED'` 拒绝。
-
-### 4. 空值与 Promise reject 兜底
+### 3. 空值与 Promise reject 兜底
 
 `getEnv()`、`getUUID()`、`getUser()`、`getAccessToken()` 都可能返回 `null`（App 外通常直接返回 `null`/`false`）。使用前必须判空，否则会抛 `Cannot read properties of null`。广告与日历接口的失败通过 reject 返回，不要只写 `.then()` 而漏掉 `.catch()`。
 
@@ -50,16 +46,9 @@ if (!user) {
 }
 ```
 
-### 5. 埋点属性保持扁平
+### 4. 埋点属性保持扁平
 
 `track()` 的 `eventAttr` 只传字符串、数字、布尔等基础类型，**禁止**嵌套对象或数组，否则 App 端可能解析失败。`track()` 是同步方法、无返回值，**不要**用返回值做流程判断。App 外初始化完成前的早期 `track()` 调用会自动暂存，并在埋点 SDK 就绪后补发，无需业务方手动延迟。
-
-### 6. 日历接口专用约束
-
--要求 `window.jagatCapabilities?.addCalendarEvent === true` 且存在 `window.webkit.messageHandlers.callcmd`，否则 reject `'UNSUPPORTED'`（可引导用户升级）。
-- `showEditor` 仅新增有效，必须是 boolean（默认 `false` 静默保存），不能传字符串或数字。
-- 更新是改期：仅更新起止时间、时区和重复规则，改期需传完整 `recurrence`；省略 `recurrence` 会改成单次。
-- reject 是字符串错误码，不是对象；需按错误码做对应提示。
 
 ## 二、API 总览
 
@@ -229,7 +218,7 @@ jagat.track({
 | `openVipOrderPageInApp()` | 无 | 打开 App 内 VIP 订阅页；App 外尝试唤醒 App |
 | `openMiniInApp(params)` | `{ appletId: string; path: string; query?: Record<string, any> }` | `path` 默认 `pages/index/index`；`query` 会自动合并 `from: window.location.href` |
 
-以上均为同步方法（`void`），依赖 App 唤醒能力，需由用户点击触发。
+以上均为同步方法（`void`），依赖 App 唤醒能力。
 
 ```javascript
 jagat.openWebPageInApp('https://example.com/detail?id=123');
@@ -241,7 +230,7 @@ jagat.openMiniInApp({ appletId: 'fc2942257239592965', path: 'pages/index/index',
 
 ## 七、日历
 
-要求 `window.jagatCapabilities?.addCalendarEvent === true`。新增和编辑可能等待系统授权/编辑完成，内部已放宽等待超时；更新和删除沿用 20 秒超时。
+添加、更新、删除可在页面加载、定时器或请求回调中由程序自动调用。新增和编辑可能等待系统授权/编辑完成，内部已放宽等待超时；更新和删除沿用 20 秒超时。失败时 reject 字符串错误码，需统一 `try/catch` 兜底。
 
 ### `addCalendarEvent(params): Promise<CalendarEventResult>`
 
@@ -270,7 +259,7 @@ try {
   // result.status: 'saved' | 'alreadySaved' | 'canceled'
   // result.syncAvailable: 本机能否继续同步
 } catch (code) {
-  // code 为字符串错误码，如 'USER_ACTION_REQUIRED'、'CALENDAR_PERMISSION_DENIED'
+  // code 为字符串错误码，如 'CALENDAR_PERMISSION_DENIED'
 }
 ```
 
@@ -297,7 +286,7 @@ const result = await jagat.updateCalendarEvent({
 
 `CalendarEventResult`：`{ status: 'saved' | 'alreadySaved' | 'canceled' | 'updated' | 'unchanged' | 'deleted' | 'notFound'; syncAvailable?: boolean }`。`saved` 与 `alreadySaved` 均可展示“已添加”，但只有 `saved` 计入新增。
 
-reject 为字符串错误码：`UNSUPPORTED`（能力缺失/旧版 App）、`USER_ACTION_REQUIRED`（非用户手势触发）、`FORBIDDEN`（不在顶层页面/iframe 中）、`CALENDAR_PERMISSION_DENIED`、`CALENDAR_BUSY`、`CALENDAR_UNAVAILABLE`、`CALENDAR_READ_ONLY`、`CALENDAR_ERROR`、`TIMEOUT` 等，需按错误码做对应提示。
+reject 为字符串错误码：`CALENDAR_PERMISSION_DENIED`、`CALENDAR_BUSY`、`CALENDAR_UNAVAILABLE`、`CALENDAR_READ_ONLY`、`CALENDAR_ERROR`、`TIMEOUT` 等，需按错误码做对应提示。
 
 编辑页实际展示时会触发 `calendarEventOpened` 通知，可监听用于埋点：
 
@@ -468,8 +457,7 @@ interface Window {
 | `Cannot read properties of null` | 未对 `null` 返回值判空 | `getEnv`、`getUUID`、`getUser`、`getAccessToken` 使用前先判断 |
 | 埋点数据在 App 端缺失 | `eventAttr` 传了嵌套对象 | 拆平为一层基础类型键值对 |
 | 环境判断逻辑失效 | 硬编码了小写或变体字符串 | 只使用 `'TEST'` / `'BETA'` / `'PROD'` |
-| 日历报 `UNSUPPORTED` | 非 iOS App、旧版 App 或缺少 `jagatCapabilities.addCalendarEvent` | 先检查能力标记，旧版引导升级；不要在 Android 或 Web 端展示入口 |
-| 日历报 `USER_ACTION_REQUIRED` / `FORBIDDEN` | 非用户点击触发或在 iframe 中调用 | 放到真实点击回调直接发起；不要在页面加载/定时器中调用，避免 iframe |
+| 日历调用失败 | 系统权限不足或原生调用失败 | reject 为字符串错误码，按错误码做提示；支持程序自动调用 |
 | 插屏 reject `not_preloaded` / `sdk_not_ready` | 广告尚未预加载或 SDK 未就绪 | 捕获 reject 后稍后重试；内部已触发预加载，展示前确保 SDK 已加载 |
 | Banner reject `not_support` / `not_containerId` / `creation_failed` | 微信或不支持浏览器、容器不存在、无填充重试 3 次仍失败 | 检查运行环境、容器 id 是否已渲染；`.catch` 中按 `reason` 降级隐藏广告位 |
 | 页面出现未处理的 Promise rejection | 广告/日历异常路径未加 `.catch` 或 `try/catch` | 广告 reject `{ reason, message }`，日历 reject 字符串错误码；所有异步调用统一兜底 |
